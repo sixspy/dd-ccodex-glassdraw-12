@@ -10,7 +10,8 @@ router = APIRouter(prefix="/mutex", tags=["mutex"])
 
 
 class SlotLockBody(BaseModel):
-    slot_code: str = Field(min_length=3, max_length=16)
+    # glassdraw-12：窑位编码允许 K2/K9 这类短码（服务层仍校验窑位存在与持牌归属）
+    slot_code: str = Field(min_length=1, max_length=16)
     ttl_seconds: int = Field(default=120, ge=30, le=600)
 
 

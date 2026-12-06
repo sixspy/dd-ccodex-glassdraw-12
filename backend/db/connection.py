@@ -46,10 +46,24 @@ def db_session() -> Generator[sqlite3.Connection, None, None]:
 def init_database(force_seed: bool = False) -> None:
     with db_session() as conn:
         conn.executescript(SCHEMA_SQL)
+        _migrate_wall_gauges(conn)
         cur = conn.execute("SELECT COUNT(*) AS c FROM users")
         count = int(cur.fetchone()["c"])
         if count == 0 or force_seed:
             _load_seed(conn)
+
+
+def _migrate_wall_gauges(conn: sqlite3.Connection) -> None:
+    """glassdraw-12：为已存在的 wall_gauges 补源窑绑定列（SQLite 不支持 ADD COLUMN 带 FK）。"""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(wall_gauges)").fetchall()}
+    if "source_slot_code" not in cols:
+        conn.execute("ALTER TABLE wall_gauges ADD COLUMN source_slot_code TEXT")
+    if "bind_status" not in cols:
+        conn.execute("ALTER TABLE wall_gauges ADD COLUMN bind_status TEXT NOT NULL DEFAULT 'formal'")
+    if "reconciled" not in cols:
+        conn.execute("ALTER TABLE wall_gauges ADD COLUMN reconciled INTEGER NOT NULL DEFAULT 0")
+    if "cert_no" not in cols:
+        conn.execute("ALTER TABLE wall_gauges ADD COLUMN cert_no TEXT")
 
 
 def _load_seed(conn: sqlite3.Connection) -> None:
@@ -68,6 +82,9 @@ def _load_seed(conn: sqlite3.Connection) -> None:
         "stress_stamps",
         "shadow_holds",
         "mutex_events",
+        "sample_tubes",
+        "verification_certs",
+        "chronicle_entries",
     ):
         rows = payload.get(table, [])
         if not rows:

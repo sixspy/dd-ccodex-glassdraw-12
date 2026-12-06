@@ -7,11 +7,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.anneal.routes import router as anneal_router
+from backend.chronicle.routes import router as chronicle_router
 from backend.db.connection import init_database
 from backend.furnace.routes import router as furnace_router
 from backend.gauges.routes import router as gauges_router
 from backend.identity.routes import router as identity_router
 from backend.mutex.routes import router as mutex_router
+from backend.samples.routes import router as samples_router
 from backend.shipping.routes import router as shipping_router
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,6 +37,8 @@ app.include_router(mutex_router, prefix="/api/v1")
 app.include_router(furnace_router, prefix="/api/v1")
 app.include_router(anneal_router, prefix="/api/v1")
 app.include_router(gauges_router, prefix="/api/v1")
+app.include_router(samples_router, prefix="/api/v1")
+app.include_router(chronicle_router, prefix="/api/v1")
 app.include_router(shipping_router, prefix="/api/v1")
 
 

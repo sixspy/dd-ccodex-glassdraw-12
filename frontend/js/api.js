@@ -90,11 +90,37 @@
       create(row) {
         return request("/api/v1/gauges/wall", { method: "POST", body: JSON.stringify(row) });
       },
+      hang(row) {
+        return request("/api/v1/gauges/hang", { method: "POST", body: JSON.stringify(row) });
+      },
       summary() {
         return request("/api/v1/gauges/summary");
       },
       markReturn(id) {
         return request("/api/v1/gauges/wall/" + id + "/return", { method: "POST" });
+      },
+    },
+    samples: {
+      list() {
+        return request("/api/v1/samples");
+      },
+      detail(sampleNo) {
+        return request("/api/v1/samples/" + encodeURIComponent(sampleNo));
+      },
+      consistency() {
+        return request("/api/v1/samples/consistency");
+      },
+      remediate(sampleNo, body) {
+        return request("/api/v1/samples/" + encodeURIComponent(sampleNo) + "/remediate", {
+          method: "POST",
+          body: JSON.stringify(body || { actor: "qc02" }),
+        });
+      },
+    },
+    chronicle: {
+      entries(sampleNo) {
+        const q = sampleNo ? "?sample_tube_no=" + encodeURIComponent(sampleNo) : "";
+        return request("/api/v1/chronicle/entries" + q);
       },
     },
     shipping: {

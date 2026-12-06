@@ -66,7 +66,8 @@
                 h("tr", {}, [
                   h("th", {}, "窑位"),
                   h("th", {}, "区段"),
-                  h("th", {}, "占用"),
+                  h("th", {}, "占用支数"),
+                  h("th", {}, "待检(源窑口径)"),
                   h("th", {}, "占用率"),
                   h("th", {}, "持有人"),
                 ]),
@@ -79,6 +80,7 @@
                     h("td", {}, s.slot_code),
                     h("td", {}, s.zone),
                     h("td", {}, s.occupied_count + " / " + s.capacity_tubes),
+                    h("td", {}, s.pending_inspect != null ? String(s.pending_inspect) : "—"),
                     h("td", {}, pct(s) + "%"),
                     h("td", {}, s.lock_owner || "—"),
                   ]);

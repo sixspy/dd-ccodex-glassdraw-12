@@ -30,8 +30,12 @@
       async function doStamp() {
         err.value = "";
         try {
-          await GlassApi.shipping.stamp(selectedId.value, stress.value);
-          ok.value = "出窑合格章已盖";
+          const r = await GlassApi.shipping.stamp(selectedId.value, stress.value);
+          const b = r && r.wall_basis;
+          ok.value = b
+            ? "出窑合格章已盖：壁厚依据 " + b.slot_code + " 的 " + b.measured_mm +
+              " mm（检定书 " + b.cert_no + "，样管 " + b.sample_tube_no + "）"
+            : "出窑合格章已盖";
           await load();
         } catch (e) {
           err.value = e.message;

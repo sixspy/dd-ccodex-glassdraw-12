@@ -43,6 +43,15 @@
                   ["已盖章", d.shipping.stamped_lots],
                   ["窑位数", (d.shipping.slots || []).length],
                 ]),
+                group(
+                  "窑位支数/待检（源窑口径）",
+                  (d.shipping.slots || []).flatMap(function (s) {
+                    return [
+                      [s.slot_code + " 占用支数", s.occupied_count],
+                      [s.slot_code + " 待检", s.pending_inspect == null ? "—" : s.pending_inspect],
+                    ];
+                  })
+                ),
               ]),
         ]);
       };

@@ -45,13 +45,18 @@ CREATE TABLE IF NOT EXISTS wall_gauges (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     sample_tube_no TEXT NOT NULL,
     kiln_slot_code TEXT NOT NULL,
+    source_slot_code TEXT,
+    bind_status TEXT NOT NULL DEFAULT 'formal',
+    reconciled INTEGER NOT NULL DEFAULT 0,
+    cert_no TEXT,
     measured_mm REAL,
     gauge_reading_ok INTEGER NOT NULL DEFAULT 1,
     sample_returned INTEGER NOT NULL DEFAULT 0,
     inspected_at TEXT,
     inspector_id INTEGER,
     remark TEXT,
-    FOREIGN KEY (inspector_id) REFERENCES users(id)
+    FOREIGN KEY (inspector_id) REFERENCES users(id),
+    FOREIGN KEY (source_slot_code) REFERENCES kiln_slots(slot_code)
 );
 
 CREATE TABLE IF NOT EXISTS kiln_slots (
@@ -125,6 +130,55 @@ CREATE TABLE IF NOT EXISTS shadow_holds (
     created_at TEXT NOT NULL,
     FOREIGN KEY (lot_id) REFERENCES ship_lots(id)
 );
+
+-- glassdraw-12：样管主档，source_slot_code 是样管原窑位的权威外键（甲写法：样管号与源窑外键同事务绑定）
+CREATE TABLE IF NOT EXISTS sample_tubes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sample_tube_no TEXT NOT NULL UNIQUE,
+    source_slot_code TEXT NOT NULL,
+    source_run_id INTEGER,
+    origin_wall_mm REAL,
+    bind_state TEXT NOT NULL DEFAULT 'origin',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (source_slot_code) REFERENCES kiln_slots(slot_code),
+    FOREIGN KEY (source_run_id) REFERENCES furnace_runs(id)
+);
+
+-- glassdraw-12：源窑检定书（错挂时可能按邻窑错误出具；修复时作废并按源窑升正）
+CREATE TABLE IF NOT EXISTS verification_certs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cert_no TEXT NOT NULL UNIQUE,
+    sample_tube_no TEXT NOT NULL,
+    kiln_slot_code TEXT NOT NULL,
+    run_id INTEGER,
+    measured_mm REAL,
+    verdict TEXT NOT NULL DEFAULT 'pass',
+    status TEXT NOT NULL DEFAULT 'issued',
+    source_aligned INTEGER NOT NULL DEFAULT 0,
+    issued_by INTEGER,
+    issued_at TEXT NOT NULL,
+    voided_at TEXT,
+    note TEXT,
+    FOREIGN KEY (kiln_slot_code) REFERENCES kiln_slots(slot_code),
+    FOREIGN KEY (run_id) REFERENCES furnace_runs(id),
+    FOREIGN KEY (issued_by) REFERENCES users(id)
+);
+
+-- glassdraw-12：编年审计留痕（append-only，错挂/检定/作废/升正/修复全程可追）
+CREATE TABLE IF NOT EXISTS chronicle_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    seq INTEGER NOT NULL,
+    entry_type TEXT NOT NULL,
+    sample_tube_no TEXT,
+    slot_code TEXT,
+    run_id INTEGER,
+    actor TEXT,
+    ref_no TEXT,
+    detail_json TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_chronicle_sample ON chronicle_entries(sample_tube_no, id);
 """
 
 TABLE_NAMES = [
@@ -138,4 +192,7 @@ TABLE_NAMES = [
     "maint_plates",
     "mutex_events",
     "shadow_holds",
+    "sample_tubes",
+    "verification_certs",
+    "chronicle_entries",
 ]
